@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FarmaVida - Tu Farmacia Online</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet"/>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet"/>
+  <!-- Estilos propios -->
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <div id="app">
+
+    <!-- ===== NAVBAR ===== -->
+    <nav class="navbar navbar-expand-lg sticky-top">
+      <div class="container">
+        <a class="navbar-brand" href="#">
+          <i class="bi bi-capsule-pill"></i> FarmaVida
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navMenu">
+          <ul class="navbar-nav me-auto">
+            <li class="nav-item"><a class="nav-link" href="#inicio">Inicio</a></li>
+            <li class="nav-item"><a class="nav-link" href="#productos">Productos</a></li>
+            <li class="nav-item"><a class="nav-link" href="#categorias">Categorías</a></li>
+            <li class="nav-item"><a class="nav-link" href="#contacto">Contacto</a></li>
+          </ul>
+          <!-- Búsqueda -->
+          <div class="d-flex align-items-center gap-3">
+            <div class="search-box">
+              <input type="text" v-model="busqueda" placeholder="Buscar producto..." class="form-control form-control-sm"/>
+              <i class="bi bi-search search-icon"></i>
+            </div>
+            <!-- Carrito -->
+            <button class="btn btn-carrito" @click="mostrarCarrito = !mostrarCarrito">
+              <i class="bi bi-cart3"></i>
+              <span class="badge-carrito" v-if="totalItems > 0">{{ totalItems }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ===== HERO con Three.js ===== -->
+    <section id="inicio" class="hero-section">
+      <canvas id="heroCanvas"></canvas>
+      <div class="hero-content container">
+        <h1 class="hero-title">Tu salud,<br/><span>nuestra prioridad</span></h1>
+        <p class="hero-sub">Encuentra medicamentos, vitaminas y más con entrega a domicilio.</p>
+        <a href="#productos" class="btn btn-hero">Ver productos <i class="bi bi-arrow-down-circle"></i></a>
+      </div>
+    </section>
+
+    <!-- ===== CATEGORÍAS ===== -->
+    <section id="categorias" class="py-5">
+      <div class="container">
+        <h2 class="section-title text-center mb-4">Categorías</h2>
+        <div class="row g-3 justify-content-center">
+          <div class="col-6 col-md-3" v-for="cat in categorias" :key="cat.id">
+            <div class="categoria-card" :class="{activa: categoriaActiva === cat.id}" @click="filtrarCategoria(cat.id)">
+              <i :class="'bi ' + cat.icono + ' cat-icon'"></i>
+              <p class="cat-nombre">{{ cat.nombre }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PRODUCTOS ===== -->
+    <section id="productos" class="py-5 bg-light-green">
+      <div class="container">
+        <h2 class="section-title text-center mb-4">Nuestros Productos</h2>
+
+        <!-- Sin resultados -->
+        <p v-if="productosFiltrados.length === 0" class="text-center text-muted">No se encontraron productos.</p>
+
+        <div class="row g-4">
+          <div class="col-12 col-sm-6 col-md-4 col-lg-3" v-for="prod in productosFiltrados" :key="prod.id">
+            <div class="producto-card h-100">
+              <div class="producto-img-wrap">
+                <span class="producto-emoji">{{ prod.emoji }}</span>
+                <span class="badge-desc" v-if="prod.descuento">-{{ prod.descuento }}%</span>
+              </div>
+              <div class="producto-body">
+                <span class="producto-cat">{{ prod.categoria }}</span>
+                <h5 class="producto-nombre">{{ prod.nombre }}</h5>
+                <p class="producto-desc">{{ prod.descripcion }}</p>
+                <div class="d-flex align-items-center justify-content-between mt-auto">
+                  <div>
+                    <span class="precio-actual">${{ prod.precio.toLocaleString() }}</span>
+                    <span class="precio-antes" v-if="prod.precioAntes">${{ prod.precioAntes.toLocaleString() }}</span>
+                  </div>
+                  <button class="btn-agregar" @click="agregarCarrito(prod)">
+                    <i class="bi bi-cart-plus"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== CARRITO (panel lateral) ===== -->
+    <div class="carrito-overlay" v-if="mostrarCarrito" @click.self="mostrarCarrito = false">
+      <div class="carrito-panel">
+        <div class="carrito-header">
+          <h5><i class="bi bi-cart3"></i> Mi Carrito</h5>
+          <button @click="mostrarCarrito = false" class="btn-cerrar"><i class="bi bi-x-lg"></i></button>
+        </div>
+
+        <div class="carrito-body">
+          <p v-if="carrito.length === 0" class="text-muted text-center mt-4">Tu carrito está vacío 🛒</p>
+          <div class="carrito-item" v-for="item in carrito" :key="item.id">
+            <span class="carrito-emoji">{{ item.emoji }}</span>
+            <div class="carrito-info">
+              <p class="carrito-nombre">{{ item.nombre }}</p>
+              <p class="carrito-precio">${{ item.precio.toLocaleString() }}</p>
+            </div>
+            <div class="carrito-qty">
+              <button @click="cambiarCantidad(item, -1)">-</button>
+              <span>{{ item.cantidad }}</span>
+              <button @click="cambiarCantidad(item, 1)">+</button>
+            </div>
+            <button class="btn-eliminar" @click="eliminarItem(item)"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+
+        <div class="carrito-footer" v-if="carrito.length > 0">
+          <div class="d-flex justify-content-between mb-3">
+            <strong>Total:</strong>
+            <strong class="total-precio">${{ totalPrecio.toLocaleString() }}</strong>
+          </div>
+          <button class="btn-comprar w-100" @click="finalizarCompra">Finalizar compra <i class="bi bi-bag-check"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TOAST de confirmación ===== -->
+    <div class="toast-msg" v-if="toast.visible">
+      <i class="bi bi-check-circle-fill"></i> {{ toast.mensaje }}
+    </div>
+
+    <!-- ===== CONTACTO ===== -->
+    <section id="contacto" class="py-5">
+      <div class="container">
+        <h2 class="section-title text-center mb-4">Contáctanos</h2>
+        <div class="row justify-content-center">
+          <div class="col-md-6">
+            <div class="contacto-card">
+              <div class="mb-3">
+                <label class="form-label">Nombre</label>
+                <input type="text" v-model="contacto.nombre" class="form-control" placeholder="Tu nombre"/>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Correo</label>
+                <input type="email" v-model="contacto.email" class="form-control" placeholder="correo@ejemplo.com"/>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Mensaje</label>
+                <textarea v-model="contacto.mensaje" class="form-control" rows="4" placeholder="¿En qué te podemos ayudar?"></textarea>
+              </div>
+              <button class="btn-comprar w-100" @click="enviarContacto">Enviar mensaje <i class="bi bi-send"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FOOTER ===== -->
+    <footer class="footer">
+      <div class="container text-center">
+        <p class="mb-1"><i class="bi bi-capsule-pill"></i> <strong>FarmaVida</strong> &copy; 2025</p>
+        <p class="mb-0 text-small">Calle 45 #12-30, Bogotá · Tel: 601-123-4567 · Lun-Sab 8am-8pm</p>
+      </div>
+    </footer>
+
+  </div><!-- fin #app -->
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Vue 3 -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <!-- Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Scripts propios (orden importa) -->
+  <script src="three-hero.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
